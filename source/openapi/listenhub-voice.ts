@@ -1,4 +1,4 @@
-import type {Command} from 'commander';
+import {Option, type Command} from 'commander';
 import type {
 	OpenAPICreateListenHubVoiceParams,
 	OpenAPIListenHubVoiceTaskDetail,
@@ -65,6 +65,14 @@ export function register(openapi: Command) {
 	voice
 		.command('generate')
 		.description('Generate end-to-end audio from a text script')
+		.addOption(
+			new Option(
+				'--model <model>',
+				'Audio model; use 1.0 for pure sound effects or Ogg/Opus/PCM references',
+			)
+				.choices(['listenhub-voice-1.5', 'listenhub-voice-1.0'])
+				.default('listenhub-voice-1.5'),
+		)
 		.requiredOption(
 			'--text <text>',
 			'Script text (max 1400 chars). Use @音频1 / @音频2 to assign lines in multi-voice mode',
@@ -90,6 +98,7 @@ export function register(openapi: Command) {
 			async (
 				options: WaitOptions & {
 					text: string;
+					model: string;
 					voice?: string[];
 					imageUrl?: string;
 					speechRate?: string;
@@ -133,6 +142,7 @@ export function register(openapi: Command) {
 						>['format'];
 
 					const params: OpenAPICreateListenHubVoiceParams = {
+						...(options.model === 'listenhub-voice-1.0' && {model: options.model}),
 						text: options.text,
 						...(voices.length > 0 && {voices}),
 						...(options.imageUrl && {image: {url: options.imageUrl}}),

@@ -834,6 +834,37 @@ describe('storybook create', () => {
 });
 
 describe('listenhub-voice generate', () => {
+	it.each(['listenhub-voice-1.5', 'listenhub-voice-1.0'] as const)(
+		'accepts an explicit %s selection',
+		async (model) => {
+			mockClient.createListenHubVoice.mockResolvedValue({taskId: 'voice-model'});
+			vi.spyOn(console, 'log').mockImplementation(() => undefined);
+			const parent = makeParent();
+			registerListenHubVoice(parent);
+			await parent.parseAsync(
+				['listenhub-voice', 'generate', '--text', 'hello', '--model', model, '--no-wait', '--json'],
+				{from: 'user'},
+			);
+			expect(mockClient.createListenHubVoice).toHaveBeenCalledExactlyOnceWith({
+				text: 'hello',
+				...(model === 'listenhub-voice-1.0' && {model}),
+			});
+		},
+	);
+
+	it('rejects an unsupported model before creating a task', async () => {
+		const parent = makeParent();
+		parent.configureOutput({writeErr: () => undefined});
+		registerListenHubVoice(parent);
+		await expect(
+			parent.parseAsync(
+				['listenhub-voice', 'generate', '--text', 'hello', '--model', 'invalid', '--no-wait'],
+				{from: 'user'},
+			),
+		).rejects.toMatchObject({code: 'commander.invalidArgument'});
+		expect(mockClient.createListenHubVoice).not.toHaveBeenCalled();
+	});
+
 	it('uses the server model default while preserving the existing voice controls', async () => {
 		mockClient.createListenHubVoice.mockResolvedValue({taskId: 'voice-1'});
 		const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
