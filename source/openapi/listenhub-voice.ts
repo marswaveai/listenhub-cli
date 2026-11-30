@@ -133,7 +133,6 @@ export function register(openapi: Command) {
 						>['format'];
 
 					const params: OpenAPICreateListenHubVoiceParams = {
-						model: 'listenhub-voice-1.0',
 						text: options.text,
 						...(voices.length > 0 && {voices}),
 						...(options.imageUrl && {image: {url: options.imageUrl}}),

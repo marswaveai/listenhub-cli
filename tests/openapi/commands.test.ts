@@ -8,10 +8,12 @@ import {register as registerSubscription} from '../../source/openapi/subscriptio
 import {register as registerContent} from '../../source/openapi/content.js';
 import {register as registerVideo} from '../../source/openapi/video.js';
 import {register as registerStorybook} from '../../source/openapi/storybook.js';
+import {register as registerListenHubVoice} from '../../source/openapi/listenhub-voice.js';
 
 // vi.hoisted ensures these are available when vi.mock factory runs (which is hoisted to top)
 const mockClient = vi.hoisted(() => ({
 	listSpeakers: vi.fn(),
+	createListenHubVoice: vi.fn(),
 	speech: vi.fn(),
 	createFlowSpeech: vi.fn(),
 	getFlowSpeech: vi.fn(),
@@ -828,5 +830,40 @@ describe('storybook create', () => {
 				speakers: undefined,
 			}),
 		);
+	});
+});
+
+describe('listenhub-voice generate', () => {
+	it('uses the server model default while preserving the existing voice controls', async () => {
+		mockClient.createListenHubVoice.mockResolvedValue({taskId: 'voice-1'});
+		const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+		const parent = makeParent();
+		registerListenHubVoice(parent);
+		await parent.parseAsync(
+			[
+				'listenhub-voice',
+				'generate',
+				'--text',
+				'欢迎收听。',
+				'--voice',
+				'reference:https://example.com/voice.wav',
+				'--speech-rate',
+				'20',
+				'--format',
+				'wav',
+				'--duration-hint',
+				'10',
+				'--no-wait',
+				'--json',
+			],
+			{from: 'user'},
+		);
+		expect(mockClient.createListenHubVoice).toHaveBeenCalledExactlyOnceWith({
+			text: '欢迎收听。',
+			voices: [{type: 'reference', url: 'https://example.com/voice.wav'}],
+			audioConfig: {speechRate: 20, format: 'wav'},
+			durationHint: 10,
+		});
+		expect(consoleSpy).toHaveBeenCalledWith(JSON.stringify({taskId: 'voice-1'}, null, 2));
 	});
 });
