@@ -14,6 +14,7 @@ import {register as registerListenHubVoice} from '../../source/openapi/listenhub
 const mockClient = vi.hoisted(() => ({
 	listSpeakers: vi.fn(),
 	createListenHubVoice: vi.fn(),
+	api: {post: vi.fn()},
 	speech: vi.fn(),
 	createFlowSpeech: vi.fn(),
 	getFlowSpeech: vi.fn(),
@@ -54,8 +55,9 @@ function makeParent(): Command {
 beforeEach(() => {
 	// Only reset call counts, not implementations
 	for (const fn of Object.values(mockClient)) {
-		fn.mockReset();
+		if (typeof fn === 'function') fn.mockReset();
 	}
+	mockClient.api.post.mockReset();
 });
 
 afterEach(() => {
@@ -896,5 +898,88 @@ describe('listenhub-voice generate', () => {
 			durationHint: 10,
 		});
 		expect(consoleSpy).toHaveBeenCalledWith(JSON.stringify({taskId: 'voice-1'}, null, 2));
+	});
+	it('submits video translation without text and keeps subtitle options', async () => {
+		mockClient.createListenHubVoice.mockResolvedValue({taskId: 'translated'});
+		vi.spyOn(console, 'log').mockImplementation(() => undefined);
+		const parent = makeParent();
+		registerListenHubVoice(parent);
+		await parent.parseAsync(
+			[
+				'listenhub-voice',
+				'generate',
+				'--mode',
+				'dubbing',
+				'--video-url',
+				'https://example.com/source.mp4',
+				'--target-language',
+				'en',
+				'--subtitle-url',
+				'https://example.com/subtitle.srt',
+				'--include',
+				'video_url',
+				'subtitles.srt',
+				'--no-wait',
+				'--json',
+			],
+			{from: 'user'},
+		);
+		expect(mockClient.createListenHubVoice).toHaveBeenCalledExactlyOnceWith({
+			mode: 'dubbing',
+			video: {url: 'https://example.com/source.mp4'},
+			dubbing: {
+				targetLanguage: 'en',
+				customSubtitle: {format: 'srt', url: 'https://example.com/subtitle.srt'},
+			},
+			include: ['video_url', 'subtitles.srt'],
+		});
+	});
+
+	it('preserves separation source and output sample rate', async () => {
+		mockClient.createListenHubVoice.mockResolvedValue({taskId: 'separated'});
+		vi.spyOn(console, 'log').mockImplementation(() => undefined);
+		const parent = makeParent();
+		registerListenHubVoice(parent);
+		await parent.parseAsync(
+			[
+				'listenhub-voice',
+				'generate',
+				'--mode',
+				'separate',
+				'--source-audio-url',
+				'https://example.com/source.wav',
+				'--text',
+				'Separate speech and music',
+				'--sample-rate',
+				'44100',
+				'--format',
+				'wav',
+				'--no-wait',
+				'--json',
+			],
+			{from: 'user'},
+		);
+		expect(mockClient.createListenHubVoice).toHaveBeenCalledExactlyOnceWith({
+			mode: 'separate',
+			sourceAudio: {url: 'https://example.com/source.wav'},
+			text: 'Separate speech and music',
+			audioConfig: {sampleRate: 44100, format: 'wav'},
+		});
+	});
+
+	it('recovers existing files through SDK transport without generating', async () => {
+		mockClient.api.post.mockReturnValue({
+			json: vi.fn().mockResolvedValue({taskId: 'existing', status: 'uploading'}),
+		});
+		vi.spyOn(console, 'log').mockImplementation(() => undefined);
+		const parent = makeParent();
+		registerListenHubVoice(parent);
+		await parent.parseAsync(['listenhub-voice', 'retry', 'existing', '--no-wait', '--json'], {
+			from: 'user',
+		});
+		expect(mockClient.api.post).toHaveBeenCalledExactlyOnceWith(
+			'v1/listenhub-voice/tasks/existing/retry',
+		);
+		expect(mockClient.createListenHubVoice).not.toHaveBeenCalled();
 	});
 });

@@ -251,6 +251,34 @@ All commands below are under `listenhub openapi`.
 | `openapi video pixverse generate` | Create a PixVerse video task (atomic + agent) |
 | `openapi video pixverse estimate` | Estimate PixVerse credit cost                 |
 
+### ListenHub Voice
+
+`openapi listenhub-voice generate` supports four modes: `create` (default),
+`reference_video`, `dubbing` and `separate`. New modes require 1.5; audio creation
+retains `--model listenhub-voice-1.0` for pure sound effects and older reference formats.
+
+```bash
+listenhub openapi listenhub-voice generate --mode dubbing \
+  --video-url https://example.com/source.mp4 --target-language en \
+  --include video_url subtitles.srt subtitles_source.srt --json
+
+listenhub openapi listenhub-voice generate --mode separate \
+  --source-audio-url https://example.com/source.wav \
+  --text "Separate speech, music and background sounds" --format wav --json
+
+listenhub openapi listenhub-voice retry TASK_ID --json
+```
+
+Dubbing must omit `--text`; `--subtitle-url` and `--glossaries` are mutually exclusive.
+Use `--help` for enhancement, format, sample rate and all reference options. Inputs here
+are readable URLs. Task output lists every audio/video/subtitle file; `--json` retains
+the complete response. Use `retry` only when `retryableOutput` is true: it recovers
+existing files without another generation. Expired files require an explicit new task.
+
+Rates: audio creation 30, video sound 180, translation 120, separation 10.5 credits/minute.
+Separation bills the combined duration of all output tracks. Each task is calculated by
+the second and rounded up to a whole credit, with a minimum of 1 credit.
+
 ### Voice Clone
 
 Same flow with an API key, plus `ja` support and `--auto-confirm` (the poll that finds the
