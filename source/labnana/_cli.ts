@@ -1,3 +1,4 @@
+import {seedanceHelp} from '../_shared/seedance-options.js';
 import type {Command} from 'commander';
 import {getClient} from '../_shared/client.js';
 import {handleError} from '../_shared/output.js';
@@ -90,11 +91,21 @@ export function register(program: Command) {
 	video
 		.command('create')
 		.description('Create a Labnana video generation task')
-		.requiredOption('--prompt <text>', 'Video description')
+		.option(
+			'--prompt <text>',
+			'Prompt required except with --draft-task-id; Seedance 2.5 max 5000 chars',
+		)
 		.option('--model <model>', VIDEO_MODEL_HELP, 'happyhorse')
 		.option('--resolution <res>', VIDEO_RESOLUTION_HELP)
-		.option('--ratio <ratio>', 'Aspect ratio: 16:9, 4:3, 1:1, 3:4, 9:16, 21:9, 4:5, 5:4')
-		.option('--duration <seconds>', 'Video duration in seconds (range depends on --model)', Number)
+		.option(
+			'--ratio <ratio>',
+			'Aspect ratio: 16:9, 4:3, 1:1, 3:4, 9:16, 21:9, 4:5, 5:4; Seedance 2.5 also adaptive (default)',
+		)
+		.option(
+			'--duration <seconds>',
+			'Output seconds: Seedance 2.5 integer 4-30 or -1 (automatic; required for edit)',
+			Number,
+		)
 		.option('--first-frame <path-or-url>', 'First frame image')
 		.option('--first-frame-meta <meta>', 'First frame metadata WIDTHxHEIGHT[:SIZE]')
 		.option('--last-frame <path-or-url>', 'Last frame image (requires --first-frame)')
@@ -131,8 +142,27 @@ export function register(program: Command) {
 		)
 		.option(
 			'--input-video-duration <seconds>',
-			'Reference video duration (range depends on --model; required with --reference-video)',
+			'Total reference video seconds; 2.5 derives this from each --reference-video-meta (max 30)',
 			Number,
+		)
+		.option('--draft', 'Seedance 2.5 draft; requires explicit --resolution 480p')
+		.option(
+			'--draft-task-id <id>',
+			'Seedance 2.5 final at 1080p; inherits a successful draft; omit prompt, assets and settings',
+		)
+		.option(
+			'--request-id <id>',
+			'Seedance 2.5 retry ID (8-128 chars); reuse only for the same request',
+		)
+		.option(
+			'--omni-reference-task-type <type>',
+			'Seedance 2.5: auto (default), reference, edit, extend; edit/extend require video and adaptive ratio',
+		)
+		.option(
+			'--reference-audio-meta <meta>',
+			'Seedance 2.5 only: DURATION[:BYTES], one per reference audio in matching order',
+			collect,
+			[],
 		)
 		.option('--no-generate-audio', 'Disable audio generation (ignored by MiniMax-H3)')
 		.option('--audio-setting <mode>', 'Audio handling for video-edit: auto, origin')
@@ -140,6 +170,7 @@ export function register(program: Command) {
 		.option('--no-wait', 'Return immediately without polling')
 		.option('--timeout <seconds>', 'Polling timeout', Number, 1200)
 		.option('-j, --json', 'Output JSON', false)
+		.addHelpText('after', seedanceHelp('listenhub labnana video', 'create'))
 		.action(async (options: VideoCreateOptions) => {
 			try {
 				const client = await getClient();
