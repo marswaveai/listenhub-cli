@@ -209,8 +209,8 @@ Seedance 2.5 (select --model doubao-seedance-2-5):
   Do not mix first/last frames with reference images, videos or audios.
 
   Limits: 5000 prompt characters; 30 images, 10 videos, 10 audios.
-  Videos: each 2-30s (edit: 4-30s), total <=30s, MP4/MOV, <=200 MB each.
-  Audios: each 2-30s, total <=30s, WAV/MP3, <=15 MB each; audio-only is allowed.
+  Videos: each 2-30s (edit: 4-30s), total <=30s, MP4/MOV, <=200 MiB each.
+  Audios: each 2-30s, total <=30s, WAV/MP3, <=15 MiB each; audio-only is allowed.
   Supply one --reference-video-meta WIDTHxHEIGHT:DURATION[:FPS[:BYTES]] per video
   and one --reference-audio-meta DURATION[:BYTES] per audio, in matching order.
   Use actual media dimensions/durations; metadata is not an upload or a URL.
@@ -221,7 +221,8 @@ Seedance 2.5 (select --model doubao-seedance-2-5):
 
   Draft: specify --draft --resolution 480p, then wait for task status success.
   Final: specify model and --draft-task-id; the API inherits the draft and uses
-  1080p. Omit prompt, assets, metadata, resolution, ratio, duration, seed, task
+  1080p. The draft must belong to you and be less than 14 days old (from creation).
+  Omit prompt, assets, metadata, resolution, ratio, duration, seed, task
   type, --draft and audio settings. Draft and final are separate paid tasks.
   Retry the same create request with the same --request-id (8-128 characters);
   use a new ID for a different request. --request-id is optional.
