@@ -187,3 +187,48 @@ export function draftFinalParams(options: SeedanceOptions) {
 		...(options.requestId && {requestId: options.requestId}),
 	};
 }
+
+export function seedanceHelp(command: string, action: 'create' | 'estimate'): string {
+	const examples =
+		action === 'create'
+			? `  ${command} create --model doubao-seedance-2-5 --prompt "Waves at sunrise" --resolution 720p --ratio 16:9 --duration 5 --no-wait --json
+  ${command} create --model doubao-seedance-2-5 --prompt "Waves at sunrise" --draft --resolution 480p --ratio 16:9 --duration 5 --no-wait --json
+  ${command} create --model doubao-seedance-2-5 --draft-task-id <successful-draft-task-id> --request-id <unique-request-id> --no-wait --json
+  ${command} create --model doubao-seedance-2-5 --prompt "Replace the sky" --omni-reference-task-type edit --reference-video ./input.mp4 --reference-video-meta "$VIDEO_META" --ratio adaptive --duration -1 --no-wait --json
+  ${command} create --model doubao-seedance-2-5 --prompt "Continue the shot" --omni-reference-task-type extend --reference-video ./input.mp4 --reference-video-meta "$VIDEO_META" --ratio adaptive --duration 5 --no-wait --json`
+			: `  ${command} estimate --model doubao-seedance-2-5 --resolution 720p --ratio 16:9 --duration 5 --json
+  ${command} estimate --model doubao-seedance-2-5 --draft --resolution 480p --ratio 16:9 --duration 5 --json
+  ${command} estimate --model doubao-seedance-2-5 --draft-task-id <successful-draft-task-id> --json`;
+	return `
+Seedance 2.5 (select --model doubao-seedance-2-5):
+  Ordinary generation defaults: 720p, adaptive ratio, 5 seconds, auto task type,
+  audio enabled. Estimate requires explicit --resolution and --duration unless
+  using --draft-task-id. Use the same settings and media metadata for both calls.
+  Frame, edit and extend modes require explicit --ratio adaptive in this CLI.
+  Edit/extend require reference video; edit also requires --duration -1.
+  Do not mix first/last frames with reference images, videos or audios.
+
+  Limits: 5000 prompt characters; 30 images, 10 videos, 10 audios.
+  Videos: each 2-30s (edit: 4-30s), total <=30s, MP4/MOV, <=200 MB each.
+  Audios: each 2-30s, total <=30s, WAV/MP3, <=15 MB each; audio-only is allowed.
+  Supply one --reference-video-meta WIDTHxHEIGHT:DURATION[:FPS[:BYTES]] per video
+  and one --reference-audio-meta DURATION[:BYTES] per audio, in matching order.
+  Use actual media dimensions/durations; metadata is not an upload or a URL.
+  Remote images need --reference-image-meta WIDTHxHEIGHT[:BYTES]; local image
+  dimensions are read automatically. Frame URLs need their corresponding meta.
+  Video metadata supplies total input duration (and video presence for estimate).
+  If --input-video-duration is also supplied, it must match the metadata sum.
+
+  Draft: specify --draft --resolution 480p, then wait for task status success.
+  Final: specify model and --draft-task-id; the API inherits the draft and uses
+  1080p. Omit prompt, assets, metadata, resolution, ratio, duration, seed, task
+  type, --draft and audio settings. Draft and final are separate paid tasks.
+  Retry the same create request with the same --request-id (8-128 characters);
+  use a new ID for a different request. --request-id is optional.
+
+Examples (replace task/request ID placeholders before running):
+  For edit/extend, set VIDEO_META to the actual input.mp4 metadata in the format
+  above; do not copy metadata from another file.
+${examples}
+`;
+}
