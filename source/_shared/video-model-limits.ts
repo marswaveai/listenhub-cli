@@ -1,3 +1,5 @@
+import {InvalidArgumentError} from 'commander';
+
 /**
  * Per-model video limits, mirroring the server-side Joi in listenhub-api-server
  * (`src/controller/video-generation.ts` + `src/lib/video-generation/*-rules.ts`).
@@ -16,13 +18,21 @@
 export const VIDEO_MODELS = [
 	'doubao-seedance-2-pro',
 	'doubao-seedance-2-fast',
-	'happyhorse',
 	'wan3.0-video',
 	'wan3.0-video-prime',
 	'MiniMax-H3',
 ] as const;
 
 export type VideoModelName = (typeof VIDEO_MODELS)[number];
+
+export const DEFAULT_VIDEO_MODEL = 'wan3.0-video' satisfies VideoModelName;
+
+export function parseVideoModel(value: string): string {
+	if (/^happyhorse(?:-|$)/i.test(value.trim())) {
+		throw new InvalidArgumentError('HappyHorse has been retired. Choose another video model.');
+	}
+	return value;
+}
 
 /** `768p` / `2k` are MiniMax-H3 only; every other model rejects them. */
 export const VIDEO_RESOLUTIONS = ['480p', '720p', '1080p', '768p', '2k'] as const;
@@ -76,16 +86,6 @@ const MINIMAX_H3: VideoModelLimits = {
 const LIMITS_BY_MODEL: Record<VideoModelName, VideoModelLimits> = {
 	'doubao-seedance-2-pro': SEEDANCE,
 	'doubao-seedance-2-fast': SEEDANCE,
-	happyhorse: {
-		duration: {min: 3, max: 15},
-		inputVideoDuration: {min: 3, max: 60},
-		referenceImageMax: 9,
-		referenceVideoMax: 3,
-		referenceAudioMax: 3,
-		lastFrameRequiresFirstFrame: true,
-		referenceAudioRequiresVisual: true,
-		resolutions: ['720p', '1080p'],
-	},
 	'wan3.0-video': WAN3,
 	'wan3.0-video-prime': WAN3,
 	'MiniMax-H3': MINIMAX_H3,
@@ -114,7 +114,7 @@ export function videoModelLimits(
 	return LIMITS_BY_MODEL[resolved as VideoModelName] ?? WIDEST;
 }
 
-/** Help text for `--model`, so the four registration sites cannot drift apart. */
+/** Help text shared by the video commands. */
 export const VIDEO_MODEL_HELP = `Model: ${VIDEO_MODELS.join(', ')}`;
 
 export const VIDEO_RESOLUTION_HELP = `Resolution: ${VIDEO_RESOLUTIONS.join(

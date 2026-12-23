@@ -24,6 +24,7 @@ import {
 import {
 	VIDEO_MODEL_HELP,
 	VIDEO_RESOLUTION_HELP,
+	parseVideoModel,
 	videoModelLimits,
 } from '../_shared/video-model-limits.js';
 import {getOpenAPIClient} from './client.js';
@@ -336,7 +337,7 @@ export function register(openapi: Command) {
 			'--input-video-duration <seconds>',
 			'Input video duration in seconds (2-15, required with --reference-video)',
 		)
-		.option('--model <model>', VIDEO_MODEL_HELP)
+		.option('--model <model>', VIDEO_MODEL_HELP, parseVideoModel)
 		.option('--resolution <res>', VIDEO_RESOLUTION_HELP)
 		.option('--ratio <ratio>', 'Aspect ratio: 16:9, 4:3, 1:1, 3:4, 9:16, 21:9')
 		.option('--duration <seconds>', 'Video duration in seconds (range depends on --model)')
@@ -593,7 +594,7 @@ export function register(openapi: Command) {
 	video
 		.command('estimate')
 		.description('Estimate credits for video generation')
-		.requiredOption('--model <model>', VIDEO_MODEL_HELP)
+		.requiredOption('--model <model>', VIDEO_MODEL_HELP, parseVideoModel)
 		.requiredOption('--resolution <res>', VIDEO_RESOLUTION_HELP)
 		.requiredOption('--duration <seconds>', 'Video duration in seconds', Number)
 		.option('--ratio <ratio>', 'Aspect ratio: 16:9, 4:3, 1:1, 3:4, 9:16, 21:9')

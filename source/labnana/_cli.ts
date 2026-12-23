@@ -1,7 +1,12 @@
 import type {Command} from 'commander';
 import {getClient} from '../_shared/client.js';
 import {handleError} from '../_shared/output.js';
-import {VIDEO_MODEL_HELP, VIDEO_RESOLUTION_HELP} from '../_shared/video-model-limits.js';
+import {
+	DEFAULT_VIDEO_MODEL,
+	VIDEO_MODEL_HELP,
+	VIDEO_RESOLUTION_HELP,
+	parseVideoModel,
+} from '../_shared/video-model-limits.js';
 import {type VideoCreateOptions, createVideo} from '../video/video.js';
 import {
 	type LabnanaImageCreateOptions,
@@ -91,7 +96,7 @@ export function register(program: Command) {
 		.command('create')
 		.description('Create a Labnana video generation task')
 		.requiredOption('--prompt <text>', 'Video description')
-		.option('--model <model>', VIDEO_MODEL_HELP, 'happyhorse')
+		.option('--model <model>', VIDEO_MODEL_HELP, parseVideoModel, DEFAULT_VIDEO_MODEL)
 		.option('--resolution <res>', VIDEO_RESOLUTION_HELP)
 		.option('--ratio <ratio>', 'Aspect ratio: 16:9, 4:3, 1:1, 3:4, 9:16, 21:9, 4:5, 5:4')
 		.option('--duration <seconds>', 'Video duration in seconds (range depends on --model)', Number)
@@ -135,7 +140,6 @@ export function register(program: Command) {
 			Number,
 		)
 		.option('--no-generate-audio', 'Disable audio generation (ignored by MiniMax-H3)')
-		.option('--audio-setting <mode>', 'Audio handling for video-edit: auto, origin')
 		.option('--seed <number>', 'Random seed (-1 to 4294967295; ignored by MiniMax-H3)', Number)
 		.option('--no-wait', 'Return immediately without polling')
 		.option('--timeout <seconds>', 'Polling timeout', Number, 1200)
