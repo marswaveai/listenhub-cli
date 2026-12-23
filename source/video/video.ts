@@ -22,7 +22,7 @@ import {
 	type VideoReferenceImageMeta,
 	type VideoReferenceVideoMeta,
 } from '../_shared/video-reference-metadata.js';
-import {videoModelLimits} from '../_shared/video-model-limits.js';
+import {DEFAULT_VIDEO_MODEL, videoModelLimits} from '../_shared/video-model-limits.js';
 
 export type VideoCreateOptions = {
 	prompt: string;
@@ -41,7 +41,6 @@ export type VideoCreateOptions = {
 	referenceAudio: string[];
 	inputVideoDuration?: number;
 	generateAudio: boolean;
-	audioSetting?: string;
 	seed?: number;
 	wait: boolean;
 	timeout: number;
@@ -149,7 +148,7 @@ function validateReferenceMetadata(options: VideoCreateOptions): void {
 		throw new Error('--reference-video-meta count must match --reference-video count');
 	}
 
-	if (!isSeedanceVideoModel(options.model, 'happyhorse')) {
+	if (!isSeedanceVideoModel(options.model, DEFAULT_VIDEO_MODEL)) {
 		return;
 	}
 
@@ -183,7 +182,7 @@ function validateReferenceMetadata(options: VideoCreateOptions): void {
 }
 
 function validateCreateOptions(options: VideoCreateOptions): void {
-	const limits = videoModelLimits(options.model, 'happyhorse');
+	const limits = videoModelLimits(options.model, DEFAULT_VIDEO_MODEL);
 
 	if (options.duration !== undefined) {
 		const {min, max} = limits.duration;
@@ -333,7 +332,7 @@ export async function createVideo(
 		content.push({type: 'audio_url', audio_url: {url}, role: 'reference_audio'});
 	}
 
-	const referenceImages = await getReferenceImages(options, 'happyhorse');
+	const referenceImages = await getReferenceImages(options, DEFAULT_VIDEO_MODEL);
 	const referenceVideos = getReferenceVideos(options);
 	const params: CreateVideoGenerationParamsWithMetadata = {
 		content,
@@ -346,7 +345,6 @@ export async function createVideo(
 		...(options.inputVideoDuration !== undefined && {
 			inputVideoDuration: options.inputVideoDuration,
 		}),
-		...(options.audioSetting && {audioSetting: options.audioSetting as 'auto' | 'origin'}),
 		...(referenceImages.length > 0 && {referenceImages}),
 		...(referenceVideos.length > 0 && {referenceVideos}),
 	};
