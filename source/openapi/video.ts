@@ -21,11 +21,14 @@ import {
 	type VideoReferenceImageMeta,
 	type VideoReferenceVideoMeta,
 } from '../_shared/video-reference-metadata.js';
+import {videoModelLimits} from '../_shared/video-model-limits.js';
 import {
-	VIDEO_MODEL_HELP,
-	VIDEO_RESOLUTION_HELP,
-	videoModelLimits,
-} from '../_shared/video-model-limits.js';
+	modelHelp,
+	resolutionHelp,
+	durationHelp,
+	ratioHelp,
+	validateSeedance26,
+} from './seedance26.js';
 import {getOpenAPIClient} from './client.js';
 import {pollOpenAPI} from './polling.js';
 
@@ -129,6 +132,7 @@ type VideoCreateOptions = {
 	referenceVideo: string[];
 	referenceVideoMeta: string[];
 	referenceAudio: string[];
+	referenceAudioDuration: string[];
 	inputVideoDuration?: string;
 	model?: string;
 	resolution?: string;
@@ -217,10 +221,6 @@ async function getReferenceImages(
 	);
 
 	return images;
-}
-
-function getReferenceVideos(options: VideoCreateOptions): VideoReferenceVideoMeta[] {
-	return options.referenceVideoMeta.map(parseVideoMeta);
 }
 
 function validateReferenceMetadata(options: VideoCreateOptions): void {
@@ -334,12 +334,18 @@ export function register(openapi: Command) {
 		)
 		.option(
 			'--input-video-duration <seconds>',
-			'Input video duration in seconds (2-15, required with --reference-video)',
+			'Total input seconds. For Seedance 2.6, supply duration in each --reference-video-meta instead',
 		)
-		.option('--model <model>', VIDEO_MODEL_HELP)
-		.option('--resolution <res>', VIDEO_RESOLUTION_HELP)
-		.option('--ratio <ratio>', 'Aspect ratio: 16:9, 4:3, 1:1, 3:4, 9:16, 21:9')
-		.option('--duration <seconds>', 'Video duration in seconds (range depends on --model)')
+		.option(
+			'--reference-audio-duration <seconds>',
+			'Seedance 2.6: one duration per audio, in order (2-30 seconds)',
+			collect,
+			[] as string[],
+		)
+		.option('--model <model>', modelHelp)
+		.option('--resolution <res>', resolutionHelp)
+		.option('--ratio <ratio>', ratioHelp)
+		.option('--duration <seconds>', durationHelp)
 		.option('--no-generate-audio', 'Disable audio generation (ignored by MiniMax-H3)')
 		.option('--seed <number>', 'Random seed (-1 to 4294967295; ignored by MiniMax-H3)')
 		.option('--no-wait', 'Do not wait for task completion')
@@ -348,7 +354,9 @@ export function register(openapi: Command) {
 		.action(async (options: VideoCreateOptions) => {
 			try {
 				// Validation
-				const limits = videoModelLimits(options.model, 'doubao-seedance-2-fast');
+				const seedance = validateSeedance26(options);
+				const limits =
+					seedance?.limits ?? videoModelLimits(options.model, 'doubao-seedance-2-fast');
 
 				if (options.lastFrame && !options.firstFrame && limits.lastFrameRequiresFirstFrame) {
 					throw new Error('--last-frame requires --first-frame');
@@ -367,7 +375,7 @@ export function register(openapi: Command) {
 					);
 				}
 
-				if (options.referenceVideo.length > 0 && !options.inputVideoDuration) {
+				if (!seedance && options.referenceVideo.length > 0 && !options.inputVideoDuration) {
 					throw new Error('--reference-video requires --input-video-duration');
 				}
 
@@ -396,7 +404,7 @@ export function register(openapi: Command) {
 					throw new Error(`Maximum ${limits.referenceAudioMax} reference audios allowed`);
 				}
 
-				if (options.duration !== undefined) {
+				if (!seedance && options.duration !== undefined) {
 					const dur = Number(options.duration);
 					const {min, max} = limits.duration;
 					if (Number.isNaN(dur) || dur < min || dur > max) {
@@ -458,24 +466,28 @@ export function register(openapi: Command) {
 					content.push({type: 'image_url', image_url: {url}, role: 'reference_image'});
 				}
 
-				for (const ref of options.referenceVideo) {
+				for (const [index, ref] of options.referenceVideo.entries()) {
 					const url = await resolveFileOrUrl(client, ref, {
 						accept: 'video',
 						category: 'episode',
 					}); // eslint-disable-line no-await-in-loop
-					content.push({type: 'video_url', video_url: {url}, role: 'reference_video'});
+					const {role, ...metadata} = seedance?.videos[index] ?? {role: 'reference_video' as const};
+					content.push({type: 'video_url', video_url: {url, ...metadata}, role});
 				}
 
-				for (const ref of options.referenceAudio) {
+				for (const [index, ref] of options.referenceAudio.entries()) {
 					const url = await resolveFileOrUrl(client, ref, {
 						accept: 'audio',
 						category: 'episode',
 					}); // eslint-disable-line no-await-in-loop
-					content.push({type: 'audio_url', audio_url: {url}, role: 'reference_audio'});
+					const audio_url = seedance
+						? {url, duration: Number(options.referenceAudioDuration[index])}
+						: {url};
+					content.push({type: 'audio_url', audio_url, role: 'reference_audio'});
 				}
 
 				const referenceImages = await getReferenceImages(options, 'doubao-seedance-2-fast');
-				const referenceVideos = getReferenceVideos(options);
+				const referenceVideos = seedance ? [] : options.referenceVideoMeta.map(parseVideoMeta);
 				const params: OpenAPIVideoGenerationParamsWithMetadata = {
 					content,
 					model: options.model as OpenAPICreateVideoGenerationParams['model'],
@@ -593,10 +605,10 @@ export function register(openapi: Command) {
 	video
 		.command('estimate')
 		.description('Estimate credits for video generation')
-		.requiredOption('--model <model>', VIDEO_MODEL_HELP)
-		.requiredOption('--resolution <res>', VIDEO_RESOLUTION_HELP)
-		.requiredOption('--duration <seconds>', 'Video duration in seconds', Number)
-		.option('--ratio <ratio>', 'Aspect ratio: 16:9, 4:3, 1:1, 3:4, 9:16, 21:9')
+		.requiredOption('--model <model>', modelHelp)
+		.requiredOption('--resolution <res>', resolutionHelp)
+		.requiredOption('--duration <seconds>', durationHelp, Number)
+		.option('--ratio <ratio>', ratioHelp)
 		.option('--has-video-input', 'Whether input video is provided', false)
 		.option('--input-video-duration <seconds>', 'Input video duration in seconds', Number)
 		.option(
@@ -614,7 +626,8 @@ export function register(openapi: Command) {
 		.option('-j, --json', 'Output JSON', false)
 		.action(async (options: VideoEstimateOptions) => {
 			try {
-				if (options.hasVideoInput && options.inputVideoDuration === undefined) {
+				const seedance = validateSeedance26(options);
+				if (!seedance && options.hasVideoInput && options.inputVideoDuration === undefined) {
 					throw new Error('--has-video-input requires --input-video-duration');
 				}
 
@@ -622,7 +635,7 @@ export function register(openapi: Command) {
 				const referenceImages = options.referenceImageMeta.map((meta) =>
 					parseImageMeta(meta, 'reference_image'),
 				);
-				const referenceVideos = options.referenceVideoMeta.map(parseVideoMeta);
+				const referenceVideos = seedance?.videos ?? options.referenceVideoMeta.map(parseVideoMeta);
 				const params: OpenAPIEstimateVideoCreditsParamsWithMetadata = {
 					model: options.model as OpenAPICreateVideoGenerationParams['model'] extends infer M
 						? NonNullable<M>
