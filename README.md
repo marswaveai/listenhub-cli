@@ -142,6 +142,15 @@ command exit non-zero — successful ids are still printed.
 
 ### Video Generation
 
+Use `listenhub model list --type video --json` to query live OpenAPI model IDs, limits and availability without signing in. Omit `--type` for all model types.
+
+```bash
+listenhub openapi video estimate --model doubao-seedance-2-6-flash --resolution 720p --duration 5
+listenhub openapi video create --model doubao-seedance-2-6 --prompt "Snow falling at dusk" --resolution 4k --duration 5 --no-wait
+```
+
+For Seedance 2.6 and 2.6 Flash, supply each video's duration in `--reference-video-meta WIDTHxHEIGHT:SECONDS` and each audio clip's duration with `--reference-audio-duration SECONDS`, in input order. Each clip must be 2–30 seconds, with at most 30 seconds per media type.
+
 | Command                    | Description                    |
 | -------------------------- | ------------------------------ |
 | `listenhub video create`   | Create a video generation task |

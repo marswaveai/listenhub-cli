@@ -140,6 +140,15 @@ Labnana 的 `/v1/banana/images`。同一个后端的两条路由：Labnana 侧�
 
 ### 视频生成
 
+用 `listenhub model list --type video --json` 实时查询 OpenAPI 模型 ID、限制和可用状态，无需登录。省略 `--type` 可查看所有类型。
+
+```bash
+listenhub openapi video estimate --model doubao-seedance-2-6-flash --resolution 720p --duration 5
+listenhub openapi video create --model doubao-seedance-2-6 --prompt "暮色中缓缓飘落的雪" --resolution 4k --duration 5 --no-wait
+```
+
+Seedance 2.6 和 2.6 Flash 按素材顺序为每条参考视频传 `--reference-video-meta 宽x高:秒数`，为每条音频传 `--reference-audio-duration 秒数`。单条 2–30 秒，视频和音频各自累计最多 30 秒。
+
 | 命令                       | 说明             |
 | -------------------------- | ---------------- |
 | `listenhub video create`   | 创建视频生成任务 |

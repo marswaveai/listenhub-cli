@@ -33,6 +33,7 @@ source/
 ├── explainer/          # explainer create/list (template type: 'storybook')
 ├── slides/             # slides create/list (mode fixed: 'slides', skipAudio default)
 ├── music/              # music generate/cover/list/get
+├── model/              # model list 查询公开的 OpenAPI 模型目录
 ├── image/              # image create/list/get (--reference supports local files + URLs)
 ├── labnana/            # labnana image create/list/get + video create (/v1/banana/* routes, -n = client-side fan-out sharing one batchId)
 ├── lyrics/             # lyrics generate/list/get
